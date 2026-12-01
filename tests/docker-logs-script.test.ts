@@ -45,7 +45,9 @@ beforeAll(() => {
       'echo "line from $4"',
       'exit "${FAKE_LOGS_EXIT:-0}"',
       ''
-    ].join('\n')
+    ].join('\n'),
+    // Linux runs the fake only if it is executable; Git Bash does not care.
+    { mode: 0o755 }
   )
 
   const replaced = script.replace('DOCKER=/usr/bin/docker', `DOCKER='${posix(fakeDocker)}'`)

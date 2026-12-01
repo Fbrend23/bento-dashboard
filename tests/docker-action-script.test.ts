@@ -44,7 +44,9 @@ beforeAll(() => {
       'fi',
       'exit "${FAKE_ACTION_EXIT:-0}"',
       ''
-    ].join('\n')
+    ].join('\n'),
+    // Linux runs the fake only if it is executable; Git Bash does not care.
+    { mode: 0o755 }
   )
 
   // Only the docker path differs from the real script; check the substitution really happened.
