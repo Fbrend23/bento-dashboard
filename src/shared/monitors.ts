@@ -116,7 +116,24 @@ export interface DiskStatus extends DiskInfo {
   overThreshold: boolean
 }
 
+export interface BanJail {
+  name: string
+  /** Addresses banned right now. */
+  banned: number
+  last24h: number
+}
+
+/** fail2ban figures, exported on bento by a root timer. */
+export interface BanReport {
+  /** The export is old: its timer stopped, so the figures cannot be trusted. */
+  stale: boolean
+  jails: BanJail[]
+  lastBan: { jail: string; ip: string } | null
+}
+
 export interface Metrics {
+  /** Absent when bento exports no readable ban report. */
+  bans?: BanReport
   cpuPercent: number | null
   memoryUsedPercent: number | null
   memoryTotalKb: number | null

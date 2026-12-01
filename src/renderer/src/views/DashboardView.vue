@@ -6,6 +6,7 @@ import { useActionsStore } from '../stores/actions'
 import { useSettingsStore } from '../stores/settings'
 import { useStatusStore } from '../stores/status'
 import { buildVerdict } from '@shared/verdict'
+import { banRows } from '@shared/bans'
 import { DEFAULT_SETTINGS } from '@shared/settings'
 import { groupStacks, primaryLink, stackSummary } from '@shared/stacks'
 import {
@@ -134,6 +135,12 @@ const showBoard = computed(
             <dt>Température du processeur</dt>
             <dd>{{ formatTemperature(metrics.temperatureC) }}</dd>
           </div>
+          <template v-if="metrics.bans">
+            <div v-for="row in banRows(metrics.bans)" :key="row.label">
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          </template>
         </dl>
       </section>
 

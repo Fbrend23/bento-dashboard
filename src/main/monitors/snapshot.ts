@@ -11,6 +11,7 @@ import type {
   ServiceStatus,
   Snapshot
 } from '@shared/monitors'
+import { parseBans } from './bans'
 import { containerLevel, DOCKER_PS_COMMAND, parseDockerPs } from './containers'
 import {
   cpuUsagePercent,
@@ -48,7 +49,9 @@ export const SNAPSHOT_COMMAND = [
     'thermal',
     'for z in /sys/class/thermal/thermal_zone*; do echo "$(cat $z/type)|$(cat $z/temp)"; done'
   ),
-  section('df', 'timeout 5 df -P -B1 -x tmpfs -x devtmpfs -x squashfs')
+  section('df', 'timeout 5 df -P -B1 -x tmpfs -x devtmpfs -x squashfs'),
+  // The server clock dates the export. World-readable file: no sudo.
+  section('bans', 'date +%s; cat /var/lib/homelab/bans.json')
 ].join('; ')
 
 const MARKER = /^@@(\w+)$/
@@ -163,6 +166,7 @@ export function buildSnapshot(
   const netSample: NetSample | null =
     counters && uptimeSeconds !== null ? { ...counters, atSec: uptimeSeconds } : null
   const metrics: Metrics = {
+    bans: parseBans(sections['bans'] ?? ''),
     cpuPercent: cpuSample && previousCpu ? cpuUsagePercent(previousCpu, cpuSample) : null,
     memoryUsedPercent: memory ? memoryUsedPercent(memory) : null,
     memoryTotalKb: memory?.totalKb ?? null,

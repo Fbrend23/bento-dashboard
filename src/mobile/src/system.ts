@@ -6,6 +6,7 @@ import {
   formatTemperature,
   formatUptime
 } from '@shared/format'
+import { banRows } from '@shared/bans'
 import type { Metrics } from '@shared/monitors'
 
 export interface FigureRow {
@@ -45,6 +46,8 @@ export function systemFigures(metrics: Metrics): SystemFigures {
   if (metrics.temperatureC !== null) {
     rows.push({ label: 'Température', value: formatTemperature(metrics.temperatureC) })
   }
+
+  if (metrics.bans) rows.push(...banRows(metrics.bans))
 
   const disks = metrics.disks.map((disk) => ({
     mount: disk.mount,
