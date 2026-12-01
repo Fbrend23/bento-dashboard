@@ -17,17 +17,16 @@ describe('toDiscordPayload', () => {
   })
 
   it('treats the end of an unhealthy state or a full disk as a recovery, and a report as neither', () => {
-    const id = '123456789012345678'
-    const healthy = toDiscordPayload({ id: 'healthy:radarr', title: 't', body: 'b' }, id)
-    const diskOk = toDiscordPayload({ id: 'disk-ok:/', title: 't', body: 'b' }, id)
-    const report = toDiscordPayload({ id: 'info:radarr', title: 't', body: 'b' }, id)
-    const red = toDiscordPayload(down, id).embeds[0].color
-    const green = toDiscordPayload(up, id).embeds[0].color
+    const healthy = toDiscordPayload({ id: 'healthy:radarr', title: 't', body: 'b' })
+    const diskOk = toDiscordPayload({ id: 'disk-ok:/', title: 't', body: 'b' })
+    const report = toDiscordPayload({ id: 'info:radarr', title: 't', body: 'b' })
+    const red = toDiscordPayload(down).embeds[0].color
+    const green = toDiscordPayload(up).embeds[0].color
     expect(healthy.embeds[0].color).toBe(green)
     expect(diskOk.embeds[0].color).toBe(green)
     expect(report.embeds[0].color).not.toBe(red)
     expect(report.embeds[0].color).not.toBe(green)
-    for (const payload of [healthy, diskOk, report]) expect(payload.content).toBeUndefined()
+    for (const payload of [healthy, diskOk, report]) expect(payload).not.toHaveProperty('content')
   })
 
   it('never lets a message mention anyone', () => {
@@ -39,18 +38,10 @@ describe('toDiscordPayload', () => {
     expect(payload.allowed_mentions).toEqual({ parse: [] })
   })
 
-  it('mentions the configured user on a problem only, and nobody else', () => {
-    const id = '123456789012345678'
-    const red = toDiscordPayload(down, id)
-    expect(red.content).toBe(`<@${id}>`)
-    expect(red.allowed_mentions).toEqual({ parse: [], users: [id] })
-    const green = toDiscordPayload(up, id)
-    expect(green.content).toBeUndefined()
-    expect(green.allowed_mentions).toEqual({ parse: [] })
-  })
-
-  it('does not mention anyone without a configured user', () => {
-    expect(toDiscordPayload(down).content).toBeUndefined()
+  it('never carries a ping, whatever the kind of message', () => {
+    for (const notification of [down, up]) {
+      expect(toDiscordPayload(notification)).not.toHaveProperty('content')
+    }
   })
 
   it('replaces a relative duration by the time of the event, shown in the reader time zone', () => {
@@ -58,7 +49,6 @@ describe('toDiscordPayload', () => {
     const unix = Math.floor(at / 1000)
     const stopped = toDiscordPayload(
       { id: 'down:app-1', title: 'App est arrêtée', body: 'Arrêté (code 1) il y a 3 secondes.' },
-      undefined,
       at
     )
     expect(stopped.embeds[0].description).toBe(`Arrêté (code 1) à <t:${unix}:T>.`)
@@ -68,13 +58,11 @@ describe('toDiscordPayload', () => {
         title: 'x',
         body: 'Redémarre en boucle (code 2) il y a environ 1 minute.'
       },
-      undefined,
       at
     )
     expect(looping.embeds[0].description).toBe(`Redémarre en boucle (code 2) à <t:${unix}:T>.`)
     const back = toDiscordPayload(
       { id: 'up:app-1', title: 'x', body: 'Actif depuis 4 secondes, sain.' },
-      undefined,
       at
     )
     expect(back.embeds[0].description).toBe(`Revenu à <t:${unix}:T>, sain.`)
@@ -84,7 +72,6 @@ describe('toDiscordPayload', () => {
     const at = Date.UTC(2026, 9, 20, 13, 5, 7)
     const payload = toDiscordPayload(
       { id: 'down:tailscaled.service', title: 'x', body: 'inactif (arrêté).' },
-      undefined,
       at
     )
     expect(payload.embeds[0].timestamp).toBe('2026-10-20T13:05:07.000Z')
@@ -115,19 +102,6 @@ describe('createDiscordSender', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' })
     expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(JSON.parse(init.body as string)).toMatchObject({ username: 'bento' })
-  })
-
-  it('sends the mention of the configured user', async () => {
-    const fetch = vi.fn().mockResolvedValue(ok())
-    const sender = createDiscordSender({
-      url: URL,
-      mentionUserId: '123456789012345678',
-      fetch,
-      log: vi.fn()
-    })
-    await sender.send(down)
-    const body = JSON.parse((fetch.mock.calls[0] as [string, RequestInit])[1].body as string)
-    expect(body).toMatchObject({ content: '<@123456789012345678>' })
   })
 
   it('stamps a message with the time it was handed over, not the time it was delivered', async () => {

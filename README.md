@@ -309,7 +309,6 @@ est demandé dans le terminal si besoin). La première installation reste celle 
 | `ntfyTopic` | Facultatif. Sujet [ntfy](https://ntfy.sh) : les mêmes notifications arrivent en push sur le téléphone (appli ntfy), même hors Tailscale. 16 à 64 caractères, **à choisir aléatoire** : sur le serveur public, le nom du sujet est la seule protection. |
 | `ntfyUrl`, `ntfyToken` | Facultatifs. Serveur ntfy auto-hébergé (`https://hôte`, ntfy.sh par défaut) et jeton d'accès d'un sujet protégé. |
 | `notifyListen`, `notifyToken` | Facultatifs, ensemble. Adresse privée `ip:port` où l'agent reçoit les envois des scripts et de Sonarr, Radarr, Jellyseerr, et le jeton qu'ils doivent présenter (`Authorization: Bearer`, 32 à 128 caractères). Une adresse publique est refusée. Il faut aussi un canal (Discord ou ntfy). |
-| `discordMentionUserId` | Facultatif. Ton identifiant Discord numérique (pas le pseudo) : l'agent te mentionne (`@`) quand quelque chose tombe, pas au retour. |
 
 L'unité systemd n'active **pas** `NoNewPrivileges` : toutes les commandes passent par `sudo -n`, qui
 cesserait de fonctionner sans message clair.
@@ -324,8 +323,7 @@ L'agent tourne en continu sur bento : c'est lui qui prévient, sans dépendre du
 1. Dans Discord : salon → Modifier le salon → Intégrations → Webhooks → Nouveau webhook → Copier l'URL.
 2. Sur bento, ajouter `"discordWebhookUrl": "<l'URL>"` à `/etc/bento-agent/config.json`, qui contient
    maintenant un secret : `sudo chown root:bento-dash /etc/bento-agent/config.json && sudo chmod 640 /etc/bento-agent/config.json`.
-3. Pour être mentionné : Discord → Paramètres → Avancés → activer le mode développeur, puis clic droit sur ton profil → « Copier l'identifiant de l'utilisateur », et ajouter `"discordMentionUserId": "<l'identifiant>"` (un pseudo comme `@yochy23` ne peut pas être résolu par un webhook).
-4. `sudo systemctl restart bento-agent` (ou `npm run deploy:agent`).
+3. `sudo systemctl restart bento-agent` (ou `npm run deploy:agent`).
 
 Un message rouge part quand un conteneur vu actif s'arrête (ou que `tailscaled` tombe), un vert quand
 il repart. Un arrêt ou un redémarrage lancé depuis la page est retenu. Un conteneur arrêté à la main

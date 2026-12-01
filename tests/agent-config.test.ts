@@ -14,7 +14,6 @@ describe('parseAgentConfig', () => {
       hiddenContainers: [],
       diskThresholdPercent: 85,
       discordWebhookUrl: undefined,
-      discordMentionUserId: undefined,
       ntfyTopic: undefined,
       ntfyUrl: undefined,
       ntfyToken: undefined,
@@ -101,26 +100,6 @@ describe('parseAgentConfig', () => {
         expect(String(error)).not.toContain(token)
       }
     })
-  })
-
-  it('reads the Discord user to mention, and refuses anything but a numeric id', () => {
-    expect(
-      parseAgentConfig(JSON.stringify({ ...minimal, discordMentionUserId: '123456789012345678' }))
-        .discordMentionUserId
-    ).toBe('123456789012345678')
-    for (const discordMentionUserId of [
-      '',
-      '@yochy23',
-      'yochy23',
-      '<@123456789012345678>',
-      '123',
-      Number('123456789012345678'),
-      null
-    ]) {
-      expect(() => parseAgentConfig(JSON.stringify({ ...minimal, discordMentionUserId }))).toThrow(
-        AgentConfigError
-      )
-    }
   })
 
   it('reads a Discord webhook url', () => {

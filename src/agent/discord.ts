@@ -11,11 +11,9 @@ const RETRY_CAP_MS = 10_000
 
 export interface DiscordPayload {
   username: string
-  /** The ping of the configured user, on a problem only. */
-  content?: string
   embeds: { title: string; description: string; color: number; timestamp: string }[]
-  /** Nobody can be pinged but the configured user: a container name never pings anyone. */
-  allowed_mentions: { parse: never[]; users?: string[] }
+  /** Nothing ever pings anyone: a container name never mentions a user or a role. */
+  allowed_mentions: { parse: never[] }
 }
 
 const escapeMarkdown = (text: string): string => text.replace(/([\\*_`~|>])/g, '\\$1')
@@ -37,14 +35,11 @@ function withClockTime(text: string, at: number): string {
 
 export function toDiscordPayload(
   notification: AppNotification,
-  mentionUserId?: string,
   at: number = Date.now()
 ): DiscordPayload {
   const kind = notificationKind(notification.id)
-  const ping = mentionUserId !== undefined && kind === 'problem'
   return {
     username: 'bento',
-    ...(ping ? { content: `<@${mentionUserId}>` } : {}),
     embeds: [
       {
         title: truncate(escapeMarkdown(notification.title), TITLE_MAX),
@@ -56,7 +51,7 @@ export function toDiscordPayload(
         timestamp: new Date(at).toISOString()
       }
     ],
-    allowed_mentions: ping ? { parse: [], users: [mentionUserId] } : { parse: [] }
+    allowed_mentions: { parse: [] }
   }
 }
 
@@ -65,8 +60,6 @@ export type DiscordSender = NotificationSender
 export interface DiscordSenderDeps {
   /** The webhook url is a secret: it is used for the request and appears nowhere else. */
   url: string
-  /** Numeric id of the user to ping on a problem. */
-  mentionUserId?: string
   fetch?: typeof fetch
   now?: () => number
   log?: (line: string) => void
@@ -101,7 +94,7 @@ export function createDiscordSender(deps: DiscordSenderDeps): DiscordSender {
     })
 
   async function deliver(notification: AppNotification, at: number): Promise<void> {
-    const payload = toDiscordPayload(notification, deps.mentionUserId, at)
+    const payload = toDiscordPayload(notification, at)
     try {
       let response = await post(payload)
       if (response.status === 429) {

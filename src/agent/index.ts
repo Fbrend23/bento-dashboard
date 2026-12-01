@@ -40,7 +40,6 @@ async function main(): Promise<void> {
     senders.push(
       createDiscordSender({
         url: config.discordWebhookUrl,
-        mentionUserId: config.discordMentionUserId,
         log: (line) => console.warn(line)
       })
     )

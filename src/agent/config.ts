@@ -16,8 +16,6 @@ export interface AgentConfig {
   diskThresholdPercent: number
   /** Where the agent announces a container or tailscaled going down; none means no notification. */
   discordWebhookUrl: string | undefined
-  /** Discord user (numeric id) pinged when something goes down; nobody when absent. */
-  discordMentionUserId: string | undefined
   /** ntfy topic receiving the same notifications on the phone; none means no ntfy push. */
   ntfyTopic: string | undefined
   /** Base url of the ntfy server (https); the public ntfy.sh when absent. */
@@ -97,14 +95,6 @@ function discordWebhook(raw: unknown): string | undefined {
   return raw
 }
 
-function discordUserId(raw: unknown): string | undefined {
-  if (raw === undefined) return undefined
-  if (typeof raw !== 'string' || !/^\d{17,20}$/.test(raw)) {
-    throw new AgentConfigError('discordMentionUserId must be a numeric Discord user id')
-  }
-  return raw
-}
-
 function ntfyTopic(raw: unknown): string | undefined {
   if (raw === undefined) return undefined
   // On the public server the topic is the only protection: long enough not to be guessed.
@@ -179,7 +169,6 @@ export function parseAgentConfig(text: string): AgentConfig {
     hiddenContainers: hidden(raw.hiddenContainers),
     diskThresholdPercent: diskThreshold(raw.diskThresholdPercent),
     discordWebhookUrl: discordWebhook(raw.discordWebhookUrl),
-    discordMentionUserId: discordUserId(raw.discordMentionUserId),
     ntfyTopic: ntfyTopic(raw.ntfyTopic),
     ntfyUrl: ntfyUrl(raw.ntfyUrl),
     ntfyToken: ntfyToken(raw.ntfyToken),
