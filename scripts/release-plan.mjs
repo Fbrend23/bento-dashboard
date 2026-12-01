@@ -85,6 +85,39 @@ export function planRelease({
   }
 }
 
+/**
+ * Checked before anything is installed or built: the build must come from the tagged commit.
+ * @param {{ version: string, changes: string, head: string, remoteTagRefs: string }} input
+ *   `changes` is `git status --porcelain`, `remoteTagRefs` is `git ls-remote --tags origin`.
+ * @returns {{ ok: true, tag: string } | { ok: false, error: string }}
+ */
+export function planBuild({ version, changes, head, remoteTagRefs }) {
+  if (!SEMVER.test(version)) return fail(`Version invalide dans package.json : "${version}".`)
+  if (changes.trim() !== '') {
+    return fail(`Des modifications ne sont pas commitées :\n${changes.trimEnd()}`)
+  }
+
+  const tag = `v${version}`
+  const refs = new Map(
+    remoteTagRefs.split(/\r?\n/).map((line) => {
+      const [commit, ref] = line.split('\t')
+      return [ref, commit]
+    })
+  )
+  // An annotated tag has its own object: the "^{}" line gives the commit it points to.
+  const tagged = refs.get(`refs/tags/${tag}^{}`) ?? refs.get(`refs/tags/${tag}`)
+  if (!tagged) {
+    return fail(`Le tag ${tag} n'est pas poussé. Lancez : git tag ${tag} && git push origin ${tag}`)
+  }
+  if (tagged !== head.trim()) {
+    return fail(
+      `Le code présent n'est pas celui du tag ${tag}. Mettez le dépôt à jour (git pull), ` +
+        `ou placez-vous sur le tag : git fetch --tags && git checkout ${tag}`
+    )
+  }
+  return { ok: true, tag }
+}
+
 function fail(error) {
   return { ok: false, error }
 }

@@ -196,8 +196,14 @@ npm version 1.3.1 --no-git-tag-version      # met à jour "version" dans package
 git commit -am "chore: bump version to 1.3.1"
 git tag v1.3.1
 git push origin main v1.3.1
-npm run release:win                          # build, puis envoi avec gh
+npm run release:win                          # vérifie, installe, construit, puis envoie avec gh
 ```
+
+Depuis une autre machine, `git checkout main && git pull` suffit avant `npm run release:win`. La
+commande s'arrête d'abord si des modifications ne sont pas commitées, ou si le code présent n'est
+pas celui du tag `v<version>` poussé (`scripts/release-check.mjs`). Elle ne change jamais de branche
+et ne fait pas de `pull`. Elle lance ensuite `npm ci`, pour construire avec les dépendances exactes
+de `package-lock.json` : fermer `npm run dev` avant, surtout sous Windows.
 
 `npm run release:win` construit l'installeur puis publie `bento-dashboard-<version>-setup.exe`, son
 `.blockmap` et `latest.yml` avec `gh release create` (`scripts/publish-release.mjs`). Il refuse de

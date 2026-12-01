@@ -32,7 +32,9 @@ describe('release configuration', () => {
   })
 
   it('releases through the gh script, never through electron-builder own publisher', () => {
-    expect(pkg.scripts['release:win']).toBe('npm run build:win && node scripts/publish-release.mjs')
+    expect(pkg.scripts['release:win']).toBe(
+      'node scripts/release-check.mjs && npm ci && npm run build:win && node scripts/publish-release.mjs'
+    )
     expect(pkg.scripts['build:win']).toContain('--publish never')
     expect(JSON.stringify(pkg.scripts)).not.toContain('publish always')
   })

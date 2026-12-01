@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notesFileFor, parseRepository, planRelease } from '../scripts/release-plan.mjs'
+import { notesFileFor, parseRepository, planBuild, planRelease } from '../scripts/release-plan.mjs'
 
 const NOTES_FILE = notesFileFor
 
@@ -120,5 +120,34 @@ describe('parseRepository', () => {
   it('returns null for anything else', () => {
     expect(parseRepository('https://example.com/x/y')).toBeNull()
     expect(parseRepository(undefined)).toBeNull()
+  })
+})
+
+describe('planBuild', () => {
+  const build = (overrides: Record<string, string> = {}): ReturnType<typeof planBuild> =>
+    planBuild({
+      version: VERSION,
+      changes: '',
+      head: 'aaa\n',
+      remoteTagRefs: `aaa\trefs/tags/v${VERSION}\n`,
+      ...overrides
+    })
+
+  it('accepts a clean tree on the pushed tag', () => {
+    expect(build()).toEqual({ ok: true, tag: 'v1.0.2' })
+  })
+
+  it('reads the commit behind an annotated tag', () => {
+    const remoteTagRefs = `bbb\trefs/tags/v${VERSION}\r\naaa\trefs/tags/v${VERSION}^{}\r\n`
+    expect(build({ remoteTagRefs }).ok).toBe(true)
+  })
+
+  it.each([
+    ['an uncommitted change', { changes: ' M package.json\n' }, 'commitées'],
+    ['a missing tag', { remoteTagRefs: 'aaa\trefs/tags/v1.0.1\n' }, "n'est pas poussé"],
+    ['another commit', { head: 'ccc\n' }, "n'est pas celui du tag"],
+    ['a bad version', { version: 'next' }, 'Version invalide']
+  ])('refuses %s', (_, overrides, message) => {
+    expect(build(overrides)).toMatchObject({ ok: false, error: expect.stringContaining(message) })
   })
 })
