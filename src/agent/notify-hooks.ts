@@ -98,12 +98,15 @@ export function fromRadarr(value: unknown): HookResult {
   )
 }
 
-/** Jellyseerr's default webhook payload: a request approved or available. */
+/**
+ * Jellyseerr's default webhook payload: a request approved. "Available" is left to Sonarr and
+ * Radarr, which push it on import: both would be a double notification.
+ */
 export function fromJellyseerr(value: unknown): HookResult {
   if (!isRecord(value)) return null
   const type = value.notification_type
   if (type === 'TEST_NOTIFICATION') return TEST
-  if (type !== 'MEDIA_AVAILABLE' && type !== 'MEDIA_APPROVED' && type !== 'MEDIA_AUTO_APPROVED') {
+  if (type !== 'MEDIA_APPROVED' && type !== 'MEDIA_AUTO_APPROVED') {
     return typeof type === 'string' ? 'ignore' : null
   }
   const subject = text(value.subject)
@@ -112,10 +115,9 @@ export function fromJellyseerr(value: unknown): HookResult {
     isRecord(value.request) && text(value.request.requestedBy_username)
       ? ` pour ${text(value.request.requestedBy_username)}`
       : ''
-  const available = type === 'MEDIA_AVAILABLE'
   return info(
     'jellyseerr',
-    available ? `🍿 ${subject} est disponible` : `✅ ${subject} : demande acceptée`,
-    available ? `La demande${requester} est prête.` : `La demande${requester} est en cours.`
+    `✅ ${subject} : demande acceptée`,
+    `La demande${requester} est en cours.`
   )
 }

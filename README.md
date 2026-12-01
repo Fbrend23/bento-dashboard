@@ -356,7 +356,7 @@ ouvre une seconde entrée, indépendante de celle de Tailscale. Toute requête a
 | --- | --- |
 | `POST /notify` | Un script : `{"title": "…", "body": "…", "priority": "low\|default\|high"}`. |
 | `POST /hooks/sonarr`, `/hooks/radarr` | Paramètres → Connexion → Webhook, événements « À l'importation » et « À la mise à niveau ». |
-| `POST /hooks/jellyseerr` | Paramètres → Notifications → Webhook, charge utile par défaut. |
+| `POST /hooks/jellyseerr` | Paramètres → Notifications → Webhook, charge utile par défaut. Seule la demande acceptée est notifiée : « disponible » vient de Sonarr/Radarr (l'agent ignore celui de Jellyseerr). |
 
 Le bouton « Test » de chaque application envoie « Test réussi ». Ces messages ne passent pas par
 l'historique.

@@ -57,10 +57,18 @@ describe('the hook parsers', () => {
     )
   })
 
-  it('names who asked for what Jellyseerr made available', () => {
-    const out = fromJellyseerr(fixture('hook-jellyseerr-available.json')) as OutboundNotification
-    expect(out.title).toBe('🍿 Dune: Part Two (2024) est disponible')
+  it('names who asked for what Jellyseerr approved', () => {
+    const payload = fixture('hook-jellyseerr-available.json') as Record<string, unknown>
+    const out = fromJellyseerr({
+      ...payload,
+      notification_type: 'MEDIA_APPROVED'
+    }) as OutboundNotification
+    expect(out.title).toBe('✅ Dune: Part Two (2024) : demande acceptée')
     expect(out.body).toContain('pour Tessie')
+  })
+
+  it('leaves "available" to Sonarr and Radarr, so it is not pushed twice', () => {
+    expect(fromJellyseerr(fixture('hook-jellyseerr-available.json'))).toBe('ignore')
   })
 
   it('answers the test button of each app, and ignores the other events', () => {
@@ -134,9 +142,11 @@ describe('the notify server', () => {
     expect(
       (await post(url, NOTIFY_PATHS.radarr, fixture('hook-radarr-download.json'))).status
     ).toBe(204)
-    expect(
-      (await post(url, NOTIFY_PATHS.jellyseerr, fixture('hook-jellyseerr-available.json'))).status
-    ).toBe(204)
+    const approved = {
+      ...(fixture('hook-jellyseerr-available.json') as Record<string, unknown>),
+      notification_type: 'MEDIA_APPROVED'
+    }
+    expect((await post(url, NOTIFY_PATHS.jellyseerr, approved)).status).toBe(204)
     expect(send).toHaveBeenCalledTimes(3)
   })
 
